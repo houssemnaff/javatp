@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.geometry.Insets?>
+
+<VBox spacing="15.0" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.PrimaryController">
+   <children>
+      <Label text="Gestion des Personnes" style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+      
+      <GridPane hgap="10" vgap="10">
+         <children>
+            <Label text="Nom:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+            <TextField fx:id="nomField" GridPane.columnIndex="1" GridPane.rowIndex="0" promptText="Entrez le nom"/>
+            
+            <Label text="Prénom:" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+            <TextField fx:id="prenomField" GridPane.columnIndex="1" GridPane.rowIndex="1" promptText="Entrez le prénom"/>
+            
+            <Label text="Adresse:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+            <TextField fx:id="adresseField" GridPane.columnIndex="1" GridPane.rowIndex="2" promptText="Entrez l'adresse"/>
+            
+            <Label text="Age:" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
+            <TextField fx:id="ageField" GridPane.columnIndex="1" GridPane.rowIndex="3" promptText="Entrez l'age"/>
+         </children>
+      </GridPane>
+      
+      <HBox spacing="10.0" alignment="CENTER">
+         <children>
+            <Button text="Ajouter" onAction="#ajouter" style="-fx-background-color: #4CAF50; -fx-text-fill: white;"/>
+            <Button text="Supprimer" onAction="#supprimer" style="-fx-background-color: #f44336; -fx-text-fill: white;"/>
+            <Button text="Modifier" onAction="#modifier" style="-fx-background-color: #2196F3; -fx-text-fill: white;"/>
+            <Button text="Afficher" onAction="#afficher" style="-fx-background-color: #FF9800; -fx-text-fill: white;"/>
+            <Button text="Modifier Nom (Procédure)" onAction="#updateNomViaProcedure" style="-fx-background-color: #9C27B0; -fx-text-fill: white;"/>
+         </children>
+      </HBox>
+      
+      <Label text="Liste des Personnes:" style="-fx-font-weight: bold;"/>
+      <ListView fx:id="personListView" prefHeight="200.0"/>
+      
+   </children>
+   <padding>
+      <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+   </padding>
+</VBox>
