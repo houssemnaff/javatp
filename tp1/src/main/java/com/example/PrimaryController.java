@@ -1,153 +1,177 @@
 package com.example;
 
 import javafx.fxml.FXML;
-import javafx.scene.control.TextField;
-import javafx.scene.control.ListView;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.*;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+
 import java.sql.SQLException;
 
 public class PrimaryController {
 
     @FXML
     private TextField nomField;
-    
+
     @FXML
     private TextField prenomField;
-    
+
     @FXML
     private TextField adresseField;
-    
+
     @FXML
     private TextField ageField;
-    
+
     @FXML
     private ListView<String> personListView;
-    
+
     private PersonDAO personDAO = new PersonDAO();
     private ObservableList<Person> personList = FXCollections.observableArrayList();
 
+    // ================= INITIALIZATION =================
+    @FXML
+    private void initialize() {
+        afficher();
+
+        personListView.getSelectionModel().selectedIndexProperty().addListener((obs, oldVal, newVal) -> {
+            int index = newVal.intValue();
+            if (index >= 0) {
+                Person person = personList.get(index);
+                nomField.setText(person.getNom());
+                prenomField.setText(person.getPrenom());
+                adresseField.setText(person.getAdresse());
+                ageField.setText(String.valueOf(person.getAge()));
+            }
+        });
+    }
+    
+    
+
+    // ================= CREATE =================
     @FXML
     private void ajouter() {
         try {
-            String nom = nomField.getText().trim();
-            String prenom = prenomField.getText().trim();
-            String adresse = adresseField.getText().trim();
-            int age = Integer.parseInt(ageField.getText().trim());
-            
-            if (nom.isEmpty() || prenom.isEmpty() || adresse.isEmpty()) {
-                showAlert("Erreur", "Tous les champs doivent être remplis!");
-                return;
-            }
-            
-            Person person = new Person(nom, prenom, adresse, age);
+
+            if (!validateFields()) return;
+
+            Person person = new Person(
+                    nomField.getText().trim(),
+                    prenomField.getText().trim(),
+                    adresseField.getText().trim(),
+                    Integer.parseInt(ageField.getText().trim())
+            );
+
             personDAO.addPerson(person);
-            
+
             afficher();
             clearFields();
-            showAlert("Succès", "Personne ajoutée avec succès!");
-            
+
+            showAlert(Alert.AlertType.INFORMATION, "Succès", "Personne ajoutée avec succès !");
+
         } catch (NumberFormatException e) {
-            showAlert("Erreur", "L'age doit être un nombre valide!");
+            showAlert(Alert.AlertType.ERROR, "Erreur", "L'âge doit être un nombre !");
         } catch (SQLException e) {
-            showAlert("Erreur", "Erreur lors de l'ajout : " + e.getMessage());
+            showAlert(Alert.AlertType.ERROR, "Erreur SQL", e.getMessage());
         }
     }
 
-    @FXML
-    private void supprimer() {
-        int index = personListView.getSelectionModel().getSelectedIndex();
-        if (index >= 0) {
-            try {
-                Person person = personList.get(index);
-                personDAO.deletePerson(person.getId());
-                afficher();
-                clearFields();
-                showAlert("Succès", "Personne supprimée avec succès!");
-            } catch (SQLException e) {
-                showAlert("Erreur", "Erreur lors de la suppression : " + e.getMessage());
-            }
-        } else {
-            showAlert("Erreur", "Veuillez sélectionner une personne à supprimer!");
-        }
-    }
-
+    // ================= UPDATE =================
     @FXML
     private void modifier() {
         int index = personListView.getSelectionModel().getSelectedIndex();
-        if (index >= 0) {
-            try {
-                String nom = nomField.getText().trim();
-                String prenom = prenomField.getText().trim();
-                String adresse = adresseField.getText().trim();
-                int age = Integer.parseInt(ageField.getText().trim());
-                
-                if (nom.isEmpty() || prenom.isEmpty() || adresse.isEmpty()) {
-                    showAlert("Erreur", "Tous les champs doivent être remplis!");
-                    return;
-                }
-                
-                Person oldPerson = personList.get(index);
-                Person newPerson = new Person(oldPerson.getId(), nom, prenom, adresse, age);
-                personDAO.updatePerson(newPerson);
-                
-                afficher();
-                clearFields();
-                showAlert("Succès", "Personne modifiée avec succès!");
-                
-            } catch (NumberFormatException e) {
-                showAlert("Erreur", "L'age doit être un nombre valide!");
-            } catch (SQLException e) {
-                showAlert("Erreur", "Erreur lors de la modification : " + e.getMessage());
-            }
-        } else {
-            showAlert("Erreur", "Veuillez sélectionner une personne à modifier!");
+
+        if (index < 0) {
+            showAlert(Alert.AlertType.WARNING, "Attention", "Sélectionnez une personne !");
+            return;
+        }
+
+        try {
+
+            if (!validateFields()) return;
+
+            Person oldPerson = personList.get(index);
+
+            Person updatedPerson = new Person(
+                    oldPerson.getId(),
+                    nomField.getText().trim(),
+                    prenomField.getText().trim(),
+                    adresseField.getText().trim(),
+                    Integer.parseInt(ageField.getText().trim())
+            );
+
+            personDAO.updatePerson(updatedPerson);
+
+            afficher();
+            clearFields();
+
+            showAlert(Alert.AlertType.INFORMATION, "Succès", "Personne modifiée avec succès !");
+
+        } catch (NumberFormatException e) {
+            showAlert(Alert.AlertType.ERROR, "Erreur", "L'âge doit être un nombre !");
+        } catch (SQLException e) {
+            showAlert(Alert.AlertType.ERROR, "Erreur SQL", e.getMessage());
         }
     }
 
+    // ================= DELETE =================
     @FXML
-    private void updateNomViaProcedure() {
+    private void supprimer() {
         int index = personListView.getSelectionModel().getSelectedIndex();
-        if (index >= 0) {
-            try {
-                String nouveauNom = nomField.getText().trim();
-                
-                if (nouveauNom.isEmpty()) {
-                    showAlert("Erreur", "Le champ nom doit être rempli!");
-                    return;
-                }
-                
-                Person selectedPerson = personList.get(index);
-                personDAO.updateNomByProcedure(selectedPerson.getId(), nouveauNom);
-                
-                afficher();
-                clearFields();
-                showAlert("Succès", "Nom mis à jour via procédure stockée!");
-                
-            } catch (SQLException e) {
-                showAlert("Erreur", "Erreur lors de la mise à jour : " + e.getMessage());
-            }
-        } else {
-            showAlert("Erreur", "Veuillez sélectionner une personne!");
+
+        if (index < 0) {
+            showAlert(Alert.AlertType.WARNING, "Attention", "Sélectionnez une personne !");
+            return;
+        }
+
+        try {
+
+            Person person = personList.get(index);
+            personDAO.deletePerson(person.getId());
+
+            afficher();
+            clearFields();
+
+            showAlert(Alert.AlertType.INFORMATION, "Succès", "Personne supprimée !");
+
+        } catch (SQLException e) {
+            showAlert(Alert.AlertType.ERROR, "Erreur SQL", e.getMessage());
         }
     }
 
+    // ================= READ =================
     @FXML
     private void afficher() {
         try {
+
             personList.setAll(personDAO.getAllPersons());
-            ObservableList<String> items = FXCollections.observableArrayList();
-            for (Person person : personList) {
-                items.add(person.toString());
+
+            ObservableList<String> displayList = FXCollections.observableArrayList();
+
+            for (Person p : personList) {
+                displayList.add(p.toString());
             }
-            personListView.setItems(items);
+
+            personListView.setItems(displayList);
+
         } catch (SQLException e) {
-            showAlert("Erreur", "Erreur lors du chargement des données : " + e.getMessage());
+            showAlert(Alert.AlertType.ERROR, "Erreur", "Impossible de charger les données.");
         }
     }
-    
+
+    // ================= UTILITIES =================
+    private boolean validateFields() {
+
+        if (nomField.getText().trim().isEmpty()
+                || prenomField.getText().trim().isEmpty()
+                || adresseField.getText().trim().isEmpty()
+                || ageField.getText().trim().isEmpty()) {
+
+            showAlert(Alert.AlertType.WARNING, "Attention", "Tous les champs sont obligatoires !");
+            return false;
+        }
+
+        return true;
+    }
+
     private void clearFields() {
         nomField.clear();
         prenomField.clear();
@@ -155,32 +179,12 @@ public class PrimaryController {
         ageField.clear();
         personListView.getSelectionModel().clearSelection();
     }
-    
-    private void showAlert(String title, String message) {
-        Alert alert = new Alert(AlertType.INFORMATION);
+
+    private void showAlert(Alert.AlertType type, String title, String message) {
+        Alert alert = new Alert(type);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.showAndWait();
-    }
-
-    
-    
-    @FXML
-    private void initialize() {
-        afficher(); // Load data on startup
-        personDAO.infobase();
-        personListView.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal != null) {
-                int index = personListView.getSelectionModel().getSelectedIndex();
-                if (index >= 0) {
-                    Person person = personList.get(index);
-                    nomField.setText(person.getNom());
-                    prenomField.setText(person.getPrenom());
-                    adresseField.setText(person.getAdresse());
-                    ageField.setText(String.valueOf(person.getAge()));
-                }
-            }
-        });
     }
 }

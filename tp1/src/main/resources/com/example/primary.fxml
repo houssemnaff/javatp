@@ -35,7 +35,6 @@
             <Button text="Supprimer" onAction="#supprimer" style="-fx-background-color: #f44336; -fx-text-fill: white;"/>
             <Button text="Modifier" onAction="#modifier" style="-fx-background-color: #2196F3; -fx-text-fill: white;"/>
             <Button text="Afficher" onAction="#afficher" style="-fx-background-color: #FF9800; -fx-text-fill: white;"/>
-            <Button text="Modifier Nom (Procédure)" onAction="#updateNomViaProcedure" style="-fx-background-color: #9C27B0; -fx-text-fill: white;"/>
          </children>
       </HBox>
       

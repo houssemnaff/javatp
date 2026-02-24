@@ -1,115 +1,121 @@
 package com.example;
 
-import java.sql.*;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import javax.sql.RowSetListener;
+import javax.sql.RowSetEvent;
+import javax.sql.rowset.JdbcRowSet;
+import javax.sql.rowset.RowSetProvider;
 
 public class PersonDAO {
 
+    private JdbcRowSet createRowSet() throws SQLException {
+
+        JdbcRowSet rowSet = RowSetProvider.newFactory().createJdbcRowSet();
+
+        rowSet.setUrl("jdbc:mysql://localhost:3306/persons?useSSL=false&serverTimezone=UTC");
+        rowSet.setUsername("root");
+        rowSet.setPassword("");
+
+        // IMPORTANT pour permettre update/delete
+        rowSet.setType(ResultSet.TYPE_SCROLL_INSENSITIVE);
+        rowSet.setConcurrency(ResultSet.CONCUR_UPDATABLE);
+
+        rowSet.setCommand("SELECT id, nom, prenom, adresse, age FROM person");
+
+        rowSet.execute();
+
+        rowSet.addRowSetListener(new RowSetListener() {
+            @Override
+            public void cursorMoved(RowSetEvent event) {
+                System.out.println("Curseur déplacé");
+            }
+
+            @Override
+            public void rowChanged(RowSetEvent event) {
+                System.out.println("Ligne modifiée");
+            }
+
+            @Override
+            public void rowSetChanged(RowSetEvent event) {
+                System.out.println("RowSet changé");
+            }
+        });
+
+        return rowSet;
+    }
+
+    // ================= CREATE =================
     public void addPerson(Person person) throws SQLException {
-        String sql = "INSERT INTO person(nom, prenom, adresse, age) VALUES(?, ?, ?, ?)";
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setString(1, person.getNom());
-            pstmt.setString(2, person.getPrenom());
-            pstmt.setString(3, person.getAdresse());
-            pstmt.setInt(4, person.getAge());
-            pstmt.executeUpdate();
+
+        try (JdbcRowSet rowSet = createRowSet()) {
+
+            rowSet.moveToInsertRow();
+
+            rowSet.updateString("nom", person.getNom());
+            rowSet.updateString("prenom", person.getPrenom());
+            rowSet.updateString("adresse", person.getAdresse());
+            rowSet.updateInt("age", person.getAge());
+
+            rowSet.insertRow();
+            rowSet.moveToCurrentRow();
         }
     }
 
+    // ================= READ =================
     public List<Person> getAllPersons() throws SQLException {
-        List<Person> persons = new ArrayList<>();
-        String sql = "SELECT * FROM person";
-        try (Connection conn = DatabaseConnection.getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-            while (rs.next()) {
-                persons.add(new Person(
-                        rs.getInt("id"),
-                        rs.getString("nom"),
-                        rs.getString("prenom"),
-                        rs.getString("adresse"),
-                        rs.getInt("age")
+
+        List<Person> list = new ArrayList<>();
+
+        try (JdbcRowSet rowSet = createRowSet()) {
+
+            while (rowSet.next()) {
+                list.add(new Person(
+                        rowSet.getInt("id"),
+                        rowSet.getString("nom"),
+                        rowSet.getString("prenom"),
+                        rowSet.getString("adresse"),
+                        rowSet.getInt("age")
                 ));
             }
         }
-        return persons;
+
+        return list;
     }
-    public void infobase() {
-        try (Connection conn = DatabaseConnection.getConnection()) {
-            DatabaseMetaData metaData = conn.getMetaData();
-            System.out.println("--- Informations sur la Base de Données ---");
-            System.out.println("Nom du Produit: " + metaData.getDatabaseProductName());
-            System.out.println("Version du Produit: " + metaData.getDatabaseProductVersion());
-            System.out.println("Nom du Driver: " + metaData.getDriverName());
-            System.out.println("Version du Driver: " + metaData.getDriverVersion());
 
-            System.out.println("\n--- Liste des Tables ---");
-            try (ResultSet rs = metaData.getTables(null, null, "%", new String[]{"TABLE"})) {
-                while (rs.next()) {
-                    System.out.println("- Table : " + rs.getString("TABLE_NAME"));
-                }
-            }
-
-            System.out.println("\n--- Contenu de la table 'person' ---");
-            List<Person> persons = getAllPersons();
-            if (persons.isEmpty()) {
-                System.out.println("La table est vide.");
-            } else {
-                for (Person p : persons) {
-                    System.out.println(p);
-                }
-            }
-        } catch (SQLException e) {
-            System.err.println("Erreur lors de la récupération des informations : " + e.getMessage());
-        }
-    }
-   
-
+    // ================= UPDATE =================
     public void updatePerson(Person person) throws SQLException {
-        String sql = "UPDATE person SET nom = ?, prenom = ?, adresse = ?, age = ? WHERE id = ?";
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setString(1, person.getNom());
-            pstmt.setString(2, person.getPrenom());
-            pstmt.setString(3, person.getAdresse());
-            pstmt.setInt(4, person.getAge());
-            pstmt.setInt(5, person.getId());
-            pstmt.executeUpdate();
-        }
-    }
-   
-    public void deletePerson(int id) throws SQLException {
-        String sql = "DELETE FROM person WHERE id = ?";
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setInt(1, id);
-            pstmt.executeUpdate();
+
+        try (JdbcRowSet rowSet = createRowSet()) {
+
+            while (rowSet.next()) {
+                if (rowSet.getInt("id") == person.getId()) {
+
+                    rowSet.updateString("nom", person.getNom());
+                    rowSet.updateString("prenom", person.getPrenom());
+                    rowSet.updateString("adresse", person.getAdresse());
+                    rowSet.updateInt("age", person.getAge());
+
+                    rowSet.updateRow();
+                    break;
+                }
+            }
         }
     }
 
-    /**
-     * Met à jour le nom d'une personne en utilisant une procédure stockée simulée
-     * @param id L'identifiant de la personne
-     * @param nouveauNom Le nouveau nom à définir
-     * @throws SQLException En cas d'erreur SQL
-     */
-    public void updateNomByProcedure(int id, String nouveauNom) throws SQLException {
-        // Simulation d'un appel à une procédure stockée pour SQLite
-        // SQLite ne supporte pas les procédures stockées natives, donc on utilise une requête préparée
-        String sql = "UPDATE person SET nom = ? WHERE id = ?";
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setString(1, nouveauNom);
-            pstmt.setInt(2, id);
-            int rowsAffected = pstmt.executeUpdate();
-            
-            if (rowsAffected == 0) {
-                throw new SQLException("Aucune personne trouvée avec l'ID: " + id);
+    // ================= DELETE =================
+    public void deletePerson(int id) throws SQLException {
+
+        try (JdbcRowSet rowSet = createRowSet()) {
+
+            while (rowSet.next()) {
+                if (rowSet.getInt("id") == id) {
+                    rowSet.deleteRow();
+                    break;
+                }
             }
-            
-            System.out.println("Procédure exécutée: Nom mis à jour pour l'ID " + id);
         }
     }
 }

@@ -1,0 +1,7 @@
+2026-02-24 09:58:05.479992+01:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Erreur de syntaxe dans l'instruction SQL "CREATE TABLE IF NOT EXISTS person (id INTEGER PRIMARY KEY [*]AUTOINCREMENT,nom TEXT NOT NULL,prenom TEXT NOT NULL,adresse TEXT,age INTEGER);"; attendu "HASH, CONSTRAINT, COMMENT, UNIQUE, NOT NULL, CHECK, REFERENCES, ,, )"
+Syntax error in SQL statement "CREATE TABLE IF NOT EXISTS person (id INTEGER PRIMARY KEY [*]AUTOINCREMENT,nom TEXT NOT NULL,prenom TEXT NOT NULL,adresse TEXT,age INTEGER);"; expected "HASH, CONSTRAINT, COMMENT, UNIQUE, NOT NULL, CHECK, REFERENCES, ,, )"; SQL statement:
+CREATE TABLE IF NOT EXISTS person (id INTEGER PRIMARY KEY AUTOINCREMENT,nom TEXT NOT NULL,prenom TEXT NOT NULL,adresse TEXT,age INTEGER); [42001-224]
+2026-02-24 09:58:05.736942+01:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "PERSON" not found (this database is empty); SQL statement:
+SELECT id, nom, prenom, adresse, age FROM person [42104-224]
